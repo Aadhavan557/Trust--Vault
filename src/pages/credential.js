@@ -383,8 +383,8 @@ export default async function credentialPage(container) {
       const qrCanvas = document.getElementById('credQrCanvas');
       if (!qrCanvas) return;
 
-      // We point the QR code to the decentralized proof certificate
-      const verificationLink = `https://gateway.pinata.cloud/ipfs/${ipfsCID}?id=${credId}&v=1&p=${purpose}`;
+      // We point the QR code directly to the app's Verifier screen
+      const verificationLink = `${window.location.origin}/#/verifier?id=${credId}&shared=${purpose}`;
 
       // Update the redundant link as well
       const pLink = document.getElementById('proofLink');

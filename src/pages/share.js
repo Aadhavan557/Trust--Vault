@@ -117,5 +117,4 @@ export default function sharePage(container) {
   });
 
   document.getElementById('backBtn').addEventListener('click', () => navigate('/dashboard'));
-  document.getElementById('verifierBtn').addEventListener('click', () => navigate('/verifier'));
 }

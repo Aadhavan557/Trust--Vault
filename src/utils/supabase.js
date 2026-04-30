@@ -23,7 +23,7 @@ export async function saveToSupabase(tableName, data) {
       .select();
 
     if (error) throw error;
-    return result[0];
+    return (result && result.length > 0) ? result[0] : { id: 'fallback_' + Date.now() };
   } catch (error) {
     console.error('Supabase Error:', error);
     return { id: 'error_' + Date.now() };
