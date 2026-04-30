@@ -28,7 +28,8 @@ export default async function credentialPage(container) {
     source: 'web_app'
   });
 
-  const credId = dbRecord.id; 
+  const credId = dbRecord.id;
+  credential.dbId = credId; // ← save DB id onto credential so share page can use it
   const issuedDate = new Date().toLocaleString();
 
   save('credential', credential);

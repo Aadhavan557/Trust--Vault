@@ -10,6 +10,11 @@ export default function sharePage(container) {
   const credential = load('credential', null);
   if (!credential) { navigate('/landing'); return; }
 
+  // Pull the DB id saved during credential generation
+  const tokenId = credential.dbId || credential.id || ('local_' + Date.now());
+  // Store it back for consistency
+  credential.dbId = tokenId;
+
   const claims = [
     { key: 'kyc_verified', label: 'KYC Verified', checked: true },
     { key: 'age_over_18', label: 'Age Over 18', checked: true },
@@ -26,6 +31,19 @@ export default function sharePage(container) {
 
         <h2 style="margin-bottom:8px;">🔗 ${t('share')}</h2>
         <p style="margin-bottom:24px;">${t('selectClaims')}</p>
+
+        <!-- ✅ TOKEN ID CARD -->
+        <div class="card" style="padding:20px;margin-bottom:20px;border-color:var(--accent-green);background:rgba(0,255,150,0.04);">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+            <span style="font-size:1.2rem;">🪙</span>
+            <h4 style="margin:0;color:var(--accent-green);font-size:0.9rem;text-transform:uppercase;letter-spacing:1px;">Your Identity Token ID</h4>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div id="tokenIdDisplay" style="flex:1;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-family:var(--font-mono);font-size:0.85rem;color:var(--accent-cyan);word-break:break-all;">${tokenId}</div>
+            <button id="copyTokenBtn" class="btn btn-secondary btn-sm" style="flex-shrink:0;border-color:var(--accent-green);color:var(--accent-green);" title="Copy Token ID">📋 Copy</button>
+          </div>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-top:10px;margin-bottom:0;">Share this Token ID with a verifier. They can paste it on the <a href="#/verifier" style="color:var(--accent-cyan);">Verifier Page</a> to see your credentials.</p>
+        </div>
 
         <!-- Simulated request -->
         <div class="card" style="padding:16px;margin-bottom:20px;border-color:var(--accent-purple);background:var(--accent-purple-dim);">
@@ -55,16 +73,17 @@ export default function sharePage(container) {
             <div class="qr-container" style="margin:0 auto; background: white; padding: 12px; border-radius: 16px; width: fit-content;">
               <img id="qrImage" alt="QR Code" style="width:150px; height:150px;" />
             </div>
-            <div style="margin-top: 16px;">
+            <div style="margin-top: 16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                <a id="proofLinkShare" href="#" target="_blank" style="font-size: 0.8rem; color: var(--accent-cyan); text-decoration: none; font-weight: bold; background: rgba(0, 255, 255, 0.1); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent-cyan);">
                  🔗 VERIFY TOKEN ➔
                </a>
+               <button id="openVerifierBtn" class="btn btn-secondary btn-sm" style="font-size:0.8rem;">🔍 Open Verifier Page</button>
             </div>
 
             <!-- DIGITAL IDENTITY TOKEN (NFT STYLE) -->
             <div style="margin-top: 32px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 24px;">
               <div style="background: linear-gradient(45deg, #1e293b, #0f172a); border: 1px solid var(--accent-cyan); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-                <div style="font-size:0.6rem; color:var(--accent-cyan); letter-spacing:2px; font-weight:800; margin-bottom:10px;">IDENTITY TOKEN #${credential?.id?.substring(0,8)}</div>
+                <div style="font-size:0.6rem; color:var(--accent-cyan); letter-spacing:2px; font-weight:800; margin-bottom:10px;">IDENTITY TOKEN #${tokenId.substring(0, 8).toUpperCase()}</div>
                 <div style="font-size:1.2rem; font-weight:700; margin-bottom:15px;">TRUST VAULT SBT</div>
                 <div style="display:flex; justify-content:space-between; align-items:flex-end;">
                    <div>
@@ -89,17 +108,21 @@ export default function sharePage(container) {
     </div>
   `;
 
+  document.getElementById('copyTokenBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(tokenId).then(() => {
+      showToast('Token ID Copied!', 'success');
+    }).catch(() => {
+      showToast('Copy failed — select and copy manually', 'error');
+    });
+  });
+
   document.getElementById('generateQrBtn').addEventListener('click', async () => {
     const checked = Array.from(document.querySelectorAll('.claim-check:checked')).map(c => c.value);
     if (checked.length === 0) { showToast('Select at least one claim', 'error'); return; }
 
     const shared = selectClaims(credential, checked);
-    const ipfsCID = credential.ipfsProof || 'QmFallback';
-    const dbId = credential.id || 'local';
-    
-    // Create the clickable verification link pointing to your app's Verifier Page
     const purpose = checked.join(',');
-    const verificationLink = `${window.location.origin}/#/verifier?id=${dbId}&shared=${purpose}`;
+    const verificationLink = `${window.location.origin}/#/verifier?id=${tokenId}&shared=${purpose}`;
 
     try {
       const qrUrl = await generateQRDataURL(verificationLink);
@@ -116,5 +139,7 @@ export default function sharePage(container) {
     }
   });
 
+  document.getElementById('openVerifierBtn')?.addEventListener('click', () => navigate('/verifier'));
   document.getElementById('backBtn').addEventListener('click', () => navigate('/dashboard'));
 }
+
